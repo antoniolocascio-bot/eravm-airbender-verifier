@@ -175,22 +175,23 @@ async fn prover_server_proves_one_batch() {
         number: 506093,
         path: batch_path,
     };
-    // The corpus ships with `commitment_input` baked in, so the loaded V1 is
-    // ready to verify directly — no synthesis step needed.
-    let v1 = load_batch(&batch_input)
+    // The corpus ships with `commitment_input` baked in, so the loaded
+    // payload (V1 from on-disk corpus, upgraded to V2) is ready to verify
+    // directly — no synthesis step needed.
+    let v2 = load_batch(&batch_input)
         .expect("failed to load batch")
-        .into_v1()
-        .expect("expected AirbenderVerifierInput::V1 from disk");
+        .into_v2()
+        .expect("expected V1 or V2 payload from disk");
 
     // Compute the expected proof public input natively. The prover's
     // `proof_public_input` for the same input must match this.
-    let expected_public_input = v1
+    let expected_public_input = v2
         .clone()
         .verify()
         .expect("native verify failed")
         .proof_public_input;
     println!("[test] Native verify produced public input: {expected_public_input:?}");
-    let verifier_input = AirbenderVerifierInput::V1(v1);
+    let verifier_input = AirbenderVerifierInput::V2(v2);
 
     // --- 2. Set up test HTTP server ---
     let (proof_tx, proof_rx) = oneshot::channel::<Vec<u8>>();
